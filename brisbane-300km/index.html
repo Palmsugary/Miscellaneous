@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>300 km around Brisbane</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, exact, a survey sheet more than a poster.
+   IDEA: a navigator's plotting chart: compass rings drawn from one fixed point.
+   PICTURE: SE Queensland and northern NSW coast, the 300 km ring in Queensland maroon, 100 km range rings.
+   COLOUR and TYPE: Pacific blue sea, sandstone land, maroon ring; Barlow Semi Condensed headings and labels, Barlow text.
+   LAYOUT: modest title, map full width as the picture, radius control and town list beneath. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#08161f);--ink:light-dark(#14212b,#e6eef2);--mute:light-dark(#5b6871,#93a4ae);
+--sea:light-dark(#bcd9e4,#0f2c3c);--sea2:light-dark(#a7cbd9,#0c2533);--land:light-dark(#f2ead8,#1f2d29);--land2:light-dark(#e9dfc7,#25352f);
+--edge:light-dark(#8f8165,#5d6f66);--ring:light-dark(#8c1d40,#ff7d9c);--ringfill:light-dark(rgba(140,29,64,.09),rgba(255,125,156,.10));
+--grid:light-dark(rgba(20,33,43,.28),rgba(230,238,242,.26));--line:light-dark(#e3e7ea,#1b2e3a);--chip:light-dark(#f3f6f8,#10222d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.lbl{font-family:"Barlow Semi Condensed",Barlow,sans-serif}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance}
+.sub{margin:0;color:var(--mute);max-width:68ch}
+.map{position:relative;height:min(78vh,760px);min-height:380px;background:var(--sea);border-radius:14px;overflow:hidden}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.15);opacity:0;transition:opacity .12s}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:18px}
+.ctl label{font-weight:600}
+input[type=range]{width:min(360px,100%);accent-color:var(--ring);height:44px}
+.big{font:700 28px/1 "Barlow Semi Condensed",sans-serif;color:var(--ring);white-space:nowrap}
+.pre{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ring);border-color:var(--ring);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:8px}
+h2{font-size:22px;margin:0 0 6px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.out td{color:var(--mute)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ring);margin-right:8px;vertical-align:1px}
+tr.out .dot{background:transparent;border:1.5px solid var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+@media(max-width:600px){.map{height:auto;aspect-ratio:3/4;min-height:0}table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style></head><body>
+<header class="band">
+<h1>300 km around Brisbane</h1>
+<p class="sub" id="sub">The ring marks every point within 300 km of the Brisbane CBD, measured in a straight line. The map keeps distances from Brisbane exact, so the ring is a true circle.</p>
+</header>
+<main class="band" style="padding-top:0">
+<div class="map" id="map"><svg id="svg" role="img" aria-label="Map of south-east Queensland and northern New South Wales with a circle around Brisbane"></svg><div class="tip" id="tip"></div></div>
+<div class="ctl">
+<label for="r">Radius</label>
+<input type="range" id="r" min="50" max="400" step="10" value="300">
+<span class="big" id="rv">300 km</span>
+<div class="pre" id="pre"></div>
+</div>
+<div class="cols">
+<section><h2 id="inH">Inside the ring</h2><table><thead><tr><th>Town</th><th>Direction</th><th style="text-align:right">Distance</th></tr></thead><tbody id="inB"></tbody></table></section>
+<section><h2>Just outside</h2><table><thead><tr><th>Town</th><th>Direction</th><th style="text-align:right">Distance</th></tr></thead><tbody id="outB"></tbody></table></section>
+</div>
+<p class="note">Distances are straight-line (great-circle) from Brisbane CBD (27.47° S, 153.03° E); driving distances are longer. Coastline, state border and towns from Natural Earth. Map projection: azimuthal equidistant, centred on Brisbane. Dashed rings every 100 km.</p>
+</main>
+<script>
+{
+const DATA={"states":[{"n":"Queensland","d":"M-537.2 182.3L-394.2 176.7L-385.5 169.3L-382.9 159.5L-374.7 155.8L-371.1 150.9L-368.0 149.1L-366.5 146.9L-352.0 139.8L-347.1 130.1L-345.7 128.9L-334.9 126.5L-333.4 127.8L-332.3 131.2L-325.4 131.7L-324.1 133.1L-318.8 130.7L-304.3 130.5L-293.4 129.3L-280.0 123.9L-270.2 123.5L-266.4 121.4L-264.0 122.3L-251.3 133.5L-234.6 134.5L-217.8 131.6L-208.2 136.2L-204.0 137.1L-199.5 141.1L-193.0 142.2L-191.2 152.6L-189.7 153.5L-181.6 154.4L-169.1 162.5L-166.9 171.3L-167.6 172.5L-166.1 182.4L-163.4 184.9L-162.6 189.7L-160.1 190.2L-155.6 188.4L-154.9 186.3L-151.9 184.5L-149.9 180.6L-146.3 177.9L-145.7 172.0L-142.1 165.5L-133.4 162.6L-126.6 158.2L-122.5 165.4L-119.0 166.2L-116.8 167.8L-113.5 161.4L-106.7 162.3L-98.5 159.4L-95.7 149.4L-95.2 141.1L-93.4 137.5L-99.7 129.8L-101.5 124.5L-104.2 121.7L-103.7 119.5L-99.1 117.6L-95.3 113.8L-84.2 107.9L-77.5 107.6L-71.7 102.1L-62.4 99.8L-60.0 97.8L-58.0 93.0L-52.7 88.4L-51.4 88.2L-48.6 90.0L-47.5 94.4L-45.1 96.1L-42.2 95.1L-41.3 92.5L-40.0 91.6L-36.2 94.8L-26.8 98.8L-22.2 98.3L-15.6 94.9L-7.9 96.9L4.0 97.3L8.0 98.3L13.8 92.5L16.4 87.9L20.3 87.9L29.4 85.9L32.2 86.8L47.2 75.6L41.6 67.2L40.7 53.4L38.1 56.4L36.8 53.9L38.6 48.9L40.0 51.8L39.8 45.5L41.4 35.8L39.5 38.0L38.0 38.5L37.1 37.8L37.8 34.8L33.2 29.2L31.5 24.2L28.6 20.6L27.8 12.1L25.7 8.6L24.0 3.0L22.2 0.3L18.0 -0.5L16.4 -2.3L14.1 -11.8L6.3 -15.3L3.9 -17.7L3.6 -19.5L4.6 -21.7L8.8 -25.3L9.1 -30.3L8.7 -31.0L5.4 -29.6L1.3 -30.7L2.3 -35.3L5.7 -40.0L9.1 -42.2L12.8 -42.9L16.5 -41.2L18.3 -43.6L17.9 -47.1L12.6 -60.6L12.0 -64.3L12.0 -71.8L13.5 -74.7L11.8 -80.0L12.5 -87.3L9.4 -88.4L8.4 -91.5L8.8 -112.6L11.2 -119.7L10.4 -121.4L6.4 -122.7L4.9 -128.2L11.7 -156.6L18.0 -170.7L15.6 -169.6L9.7 -170.8L5.9 -181.7L3.6 -183.7L5.0 -181.4L3.9 -179.8L3.6 -174.2L-0.4 -166.9L-0.4 -171.5L1.0 -174.2L-0.4 -182.9L-4.2 -189.7L-8.2 -190.9L-9.8 -192.3L-10.7 -194.3L-8.7 -195.0L-14.1 -199.6L-11.7 -200.2L-12.8 -209.6L-12.0 -212.3L-5.9 -219.3L-8.7 -221.7L-5.6 -224.3L-6.3 -226.0L-8.1 -226.0L-15.5 -221.7L-13.9 -225.2L-9.4 -228.3L-11.2 -242.6L-18.4 -244.5L-19.7 -247.7L-20.9 -247.1L-21.1 -243.0L-25.4 -245.2L-33.0 -246.6L-40.9 -253.3L-46.0 -254.7L-44.9 -256.0L-40.2 -255.3L-39.1 -256.7L-39.5 -258.7L-43.6 -261.1L-52.3 -274.6L-53.9 -291.5L-56.1 -296.1L-59.1 -299.9L-62.7 -302.4L-72.6 -305.1L-88.5 -316.7L-91.2 -319.7L-95.2 -326.4L-97.8 -328.3L-103.5 -339.8L-110.4 -361.1L-113.8 -364.5L-114.5 -369.2L-117.3 -366.0L-120.7 -367.1L-123.2 -369.4L-125.8 -375.4L-126.5 -382.7L-130.6 -379.6L-130.6 -378.1L-132.5 -378.6L-133.6 -380.4L-131.4 -383.3L-133.3 -383.8L-136.9 -387.2L-140.7 -387.5L-143.2 -385.5L-137.1 -379.9L-135.4 -374.2L-142.5 -379.4L-145.2 -378.7L-146.6 -380.1L-148.0 -374.1L-149.8 -374.8L-151.3 -376.9L-151.5 -379.0L-150.1 -380.9L-151.2 -382.5L-157.0 -386.1L-158.6 -386.2L-160.3 -383.8L-161.0 -384.2L-162.8 -387.6L-170.9 -396.3L-173.0 -400.1L-176.1 -400.4L-177.8 -404.2L-187.1 -406.3L-190.3 -410.9L-193.5 -420.5L-199.3 -426.1L-202.2 -427.3L-203.7 -431.0L-205.4 -432.4L-213.0 -435.0L-215.9 -432.4L-218.2 -431.7L-221.3 -437.4L-225.6 -438.5L-225.6 -439.2L-219.7 -439.6L-218.7 -440.9L-225.8 -449.4L-228.7 -460.7L-226.2 -461.8L-224.2 -464.4L-223.5 -467.5L-225.4 -469.8L-226.1 -468.3L-227.4 -469.8L-228.2 -473.1L-227.6 -475.1L-231.3 -477.4L-231.6 -480.0L-560.0 -480.0L-560.0 -350.2ZM45.6 -6.0L42.8 -8.7L40.4 -8.5L40.2 -3.7L36.8 2.6L38.1 8.8L36.7 15.2L38.1 18.7L36.7 21.0L36.1 25.9L37.2 28.6L42.4 28.0L47.7 3.9L51.7 -6.0ZM36.8 -22.3L39.3 -12.4L39.9 -12.8L38.9 -27.4L43.7 -45.5L44.0 -48.0L43.4 -49.9L42.2 -50.3L38.9 -48.0L35.5 -47.3L33.5 -46.0L33.2 -44.9L34.1 -40.8L34.1 -27.1L34.7 -24.6ZM-6.3 -244.6L-7.2 -243.7L-3.1 -237.0L-1.9 -238.2ZM34.8 -275.8L28.0 -282.4L26.2 -288.3L25.9 -308.7L17.2 -302.6L11.3 -295.0L13.9 -295.5L17.1 -292.3L21.6 -284.3L22.6 -279.6L20.3 -271.6L15.5 -264.9L1.3 -254.2L-1.1 -251.1L-0.9 -249.8L3.0 -248.7L4.4 -247.0L3.1 -244.2L4.4 -238.0L1.0 -230.2L-2.4 -226.4L-3.9 -216.2L-7.7 -213.2L-7.9 -209.8L-6.7 -206.6L-3.9 -205.7L-4.1 -202.8L-2.3 -197.6L-2.6 -193.6L3.0 -186.0L5.8 -187.1L7.5 -190.4L7.7 -194.4L5.9 -200.6L13.6 -223.1L32.3 -265.5L35.1 -273.3ZM-168.2 -404.7L-170.4 -407.4L-172.3 -412.5L-173.5 -410.4L-172.7 -406.6L-170.3 -403.4L-169.2 -399.0L-167.1 -398.2L-166.5 -399.8ZM-177.0 -420.3L-180.8 -422.7L-183.1 -428.2L-183.4 -433.3L-182.3 -441.4L-186.7 -436.3L-188.6 -436.8L-187.1 -438.6L-188.3 -439.3L-191.3 -440.2L-192.2 -441.4L-198.4 -442.8L-199.5 -445.8L-202.3 -445.0L-203.9 -446.0L-204.9 -445.0L-204.4 -443.3L-208.8 -441.2L-199.6 -429.0L-191.4 -420.6L-189.1 -414.5L-184.4 -409.2L-179.1 -409.5L-175.9 -412.6Z"},{"n":"New South Wales","d":"M-26.1 480.0L-21.2 474.1L-20.9 472.5L-22.4 470.8L-16.7 464.2L-17.9 462.1L-16.6 459.2L-17.0 455.9L-8.6 446.2L-8.0 444.0L-8.6 441.3L-10.3 439.3L-10.2 436.5L-8.8 433.2L-4.6 428.1L-5.2 421.0L-6.2 419.3L-4.4 414.7L-4.2 411.0L-1.5 406.1L3.3 401.1L3.1 398.3L2.0 397.7L1.4 395.9L2.1 391.7L5.4 386.3L6.1 382.1L4.5 379.4L3.8 380.7L2.8 380.6L0.2 378.7L-1.9 374.3L-2.4 364.9L-3.6 363.0L-0.7 351.7L1.7 336.3L4.8 330.1L6.2 324.6L10.3 317.4L11.7 313.2L10.8 310.0L15.8 300.8L17.2 295.7L17.1 284.1L22.7 275.1L24.0 265.5L26.0 262.1L25.4 255.9L26.2 251.9L28.6 247.7L28.1 241.6L29.4 238.9L29.0 234.2L32.8 222.5L32.1 217.3L33.4 214.3L30.6 206.1L31.6 201.4L38.2 188.6L40.9 187.1L40.0 179.7L43.8 170.3L48.3 164.0L56.6 155.5L56.2 143.8L58.0 140.2L57.7 136.5L59.1 132.7L53.8 124.6L52.5 115.2L55.4 88.9L52.7 78.5L49.7 78.8L47.2 75.6L32.2 86.8L29.4 85.9L20.3 87.9L16.4 87.9L13.8 92.5L8.0 98.3L4.0 97.3L-7.9 96.9L-15.6 94.9L-22.2 98.3L-26.8 98.8L-36.2 94.8L-40.0 91.6L-41.3 92.5L-42.2 95.1L-45.1 96.1L-47.5 94.4L-48.6 90.0L-51.4 88.2L-52.7 88.4L-58.0 93.0L-60.0 97.8L-62.4 99.8L-71.7 102.1L-77.5 107.6L-84.2 107.9L-95.3 113.8L-99.1 117.6L-103.7 119.5L-104.2 121.7L-101.5 124.5L-99.7 129.8L-93.4 137.5L-95.2 141.1L-95.7 149.4L-98.5 159.4L-106.7 162.3L-113.5 161.4L-116.8 167.8L-119.0 166.2L-122.5 165.4L-126.6 158.2L-133.4 162.6L-142.1 165.5L-145.7 172.0L-146.3 177.9L-149.9 180.6L-151.9 184.5L-154.9 186.3L-155.6 188.4L-160.1 190.2L-162.6 189.7L-163.4 184.9L-166.1 182.4L-167.6 172.5L-166.9 171.3L-169.1 162.5L-181.6 154.4L-189.7 153.5L-191.2 152.6L-193.0 142.2L-199.5 141.1L-204.0 137.1L-208.2 136.2L-217.8 131.6L-234.6 134.5L-251.3 133.5L-264.0 122.3L-266.4 121.4L-270.2 123.5L-280.0 123.9L-293.4 129.3L-304.3 130.5L-318.8 130.7L-324.1 133.1L-325.4 131.7L-332.3 131.2L-333.4 127.8L-334.9 126.5L-345.7 128.9L-347.1 130.1L-352.0 139.8L-366.5 146.9L-368.0 149.1L-371.1 150.9L-374.7 155.8L-382.9 159.5L-385.5 169.3L-394.2 176.7L-537.2 182.3L-523.0 480.0Z"}],"towns":[{"n":"Sunshine Coast","x":2.5,"y":-87.8,"pop":71043},{"n":"Tweed Heads","x":51.1,"y":79.4,"pop":33065},{"n":"Kempsey","x":-19.4,"y":402.3,"pop":11840},{"n":"Gunnedah","x":-263.5,"y":394.1,"pop":7148},{"n":"Coffs Harbour","x":8.4,"y":315.5,"pop":62978},{"n":"Narrabri","x":-310.8,"y":322.4,"pop":7082},{"n":"Inverell","x":-184.6,"y":256.9,"pop":8561},{"n":"Yamba","x":31.8,"y":217.2,"pop":1806},{"n":"Ballina","x":52.9,"y":154.9,"pop":14242},{"n":"Byron Bay","x":57.4,"y":132.1,"pop":6764},{"n":"Theodore","x":-296.7,"y":-276.8,"pop":246},{"n":"Eidsvold","x":-190.1,"y":-232.5,"pop":459},{"n":"Caboolture","x":-7.4,"y":-43.0,"pop":31513},{"n":"Warwick","x":-98.4,"y":84.8,"pop":12347},{"n":"Kingaroy","x":-117.8,"y":-102.9,"pop":8573},{"n":"Dalby","x":-174.0,"y":-29.5,"pop":9847},{"n":"Bongaree","x":12.5,"y":-43.5,"pop":13649},{"n":"Gympie","x":-35.3,"y":-142.4,"pop":11649},{"n":"Hervey Bay","x":-18.5,"y":-242.5,"pop":25114},{"n":"Biloela","x":-256.2,"y":-339.5,"pop":6309},{"n":"Emerald","x":-495.6,"y":-430.8,"pop":9398},{"n":"Port Macquarie","x":-10.1,"y":442.0,"pop":48547},{"n":"Tamworth","x":-200.8,"y":405.7,"pop":38551},{"n":"Grafton","x":-8.4,"y":249.3,"pop":9955},{"n":"Moree","x":-309.3,"y":226.5,"pop":8203},{"n":"Goondiwindi","x":-263.7,"y":123.5,"pop":4251},{"n":"Lismore","x":26.1,"y":149.8,"pop":31430},{"n":"Caloundra","x":10.7,"y":-74.5,"pop":38706},{"n":"Roma","x":-421.1,"y":-94.1,"pop":5496},{"n":"Toowoomba","x":-105.4,"y":11.0,"pop":92800},{"n":"Maryborough","x":-30.5,"y":-213.5,"pop":20678},{"n":"Bundaberg","x":-68.0,"y":-287.9,"pop":52472},{"n":"Gladstone","x":-181.0,"y":-400.9,"pop":30489},{"n":"Armidale","x":-130.1,"y":339.0,"pop":22673},{"n":"Rockhampton","x":-255.9,"y":-454.1,"pop":65850},{"n":"Gold Coast","x":41.5,"y":68.1,"pop":527660},{"n":"Brisbane","x":0.8,"y":-1.9,"pop":1860000}]};
+const svg=document.getElementById('svg'),map=document.getElementById('map'),tip=document.getElementById('tip');
+const rIn=document.getElementById('r'),rv=document.getElementById('rv'),pre=document.getElementById('pre');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const towns=DATA.towns.map(t=>({...t,d:Math.hypot(t.x,t.y),dir:dirOf(t.x,t.y)})).sort((a,b)=>a.d-b.d);
+function dirOf(x,y){if(Math.hypot(x,y)<5)return '—';const a=(Math.atan2(x,-y)*180/Math.PI+360)%360;return ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(a/22.5)%16]}
+let R=300;
+try{const s=+localStorage.getItem('bne-r');if(s>=50&&s<=400)R=s}catch(e){}
+rIn.value=R;
+const PRE=[100,200,300,400];
+pre.innerHTML=PRE.map(v=>`<button type="button" data-v="${v}">${v} km</button>`).join('');
+function draw(){
+  const W=map.clientWidth,H=map.clientHeight,small=W<520;
+  const ext=Math.max(R*1.18,170),k=Math.min(W,H)/(2*ext),cx=W/2,cy=H/2;
+  const P=(x,y)=>[cx+x*k,cy+y*k];
+  let h=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="var(--sea2)" stroke-width="1"/></pattern></defs>`;
+  h+=`<rect width="${W}" height="${H}" fill="var(--sea)"/>`;
+  h+=`<g transform="translate(${cx} ${cy}) scale(${k})">`;
+  for(const s of DATA.states)h+=`<path d="${s.d}" fill="${s.n==='Queensland'?'var(--land)':'var(--land2)'}" stroke="var(--edge)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  h+=`<circle r="${R}" fill="var(--ringfill)"/>`;
+  for(let d=100;d<=500;d+=100)if(d!==R)h+=`<circle r="${d}" fill="none" stroke="var(--grid)" stroke-dasharray="3 5" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  h+=`<line x1="${-ext*1.6}" x2="${ext*1.6}" y1="0" y2="0" stroke="var(--grid)" stroke-width=".7" vector-effect="non-scaling-stroke"/><line y1="${-ext*1.6}" y2="${ext*1.6}" x1="0" x2="0" stroke="var(--grid)" stroke-width=".7" vector-effect="non-scaling-stroke"/>`;
+  h+=`<circle r="${R}" fill="none" stroke="var(--ring)" stroke-width="3" vector-effect="non-scaling-stroke"/></g>`;
+  // ring labels along due east (sea side)
+  for(let d=100;d<=500;d+=100){const [x,y]=P(d,0);if(d===R||x>W-30)continue;h+=`<text class="lbl" x="${x+4}" y="${y-5}" font-size="12" fill="var(--mute)">${d}</text>`}
+  const [rx,ry]=P(R*Math.SQRT1_2,-R*Math.SQRT1_2);
+  // sea + state labels
+  const lab=(x,y,t,sz,st,anchor='middle')=>`<text class="lbl" x="${x}" y="${y}" text-anchor="${anchor}" font-size="${sz}" ${st}>${esc(t)}</text>`;
+  // towns: dots then greedy labels
+  const boxes=[];
+  const hit=b=>b.x<4||b.y<4||b.x+b.w>W-4||b.y+b.h>H-4||boxes.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y);
+  const vis=towns.filter(t=>{const [x,y]=P(t.x,t.y);return x>2&&x<W-2&&y>2&&y<H-2});
+  boxes.push({x:rx-4,y:ry-28,w:70,h:26},{x:W-56,y:12,w:48,h:60},{x:8,y:H-44,w:(([25,50,100,200].find(v=>v*k>=70)||200)*k)+50,h:40});
+  for(const t of vis){const [x,y]=P(t.x,t.y);boxes.push({x:x-6,y:y-6,w:12,h:12})}
+  let dots='',labs='';
+  const order=[...vis].sort((a,b)=>(a.n==='Brisbane'?-1:b.n==='Brisbane'?1:(b.pop||0)-(a.pop||0)));
+  for(const t of order){
+    const [x,y]=P(t.x,t.y),isB=t.n==='Brisbane',inside=t.d<=R;
+    dots+=isB?`<circle cx="${x}" cy="${y}" r="7" fill="var(--ring)" stroke="var(--bg)" stroke-width="2.5"/>`:
+      `<circle class="tw" data-i="${towns.indexOf(t)}" cx="${x}" cy="${y}" r="${small?3.5:4.5}" fill="${inside?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    const fs=isB?(small?16:19):(small?12:14),w=t.n.length*fs*.5+4,hh=fs+2;
+    const opts=[[x+8,y-hh/2,'start'],[x-8-w,y-hh/2,'end'],[x-w/2,y-hh-7,'middle'],[x-w/2,y+7,'middle']];
+    for(const [bx,by,an] of opts){const b={x:bx,y:by,w,h:hh};if(hit(b))continue;boxes.push(b);
+      const tx=an==='start'?bx:an==='end'?bx+w:bx+w/2;
+      labs+=`<text class="lbl" x="${tx}" y="${by+hh-3}" text-anchor="${an}" font-size="${fs}" font-weight="${isB?700:500}" fill="${isB?'var(--ring)':'var(--ink)'}" paint-order="stroke" stroke="var(--land)" stroke-width="3" stroke-linejoin="round">${esc(t.n)}</text>`;break}
+  }
+  const seaSt='fill="var(--mute)" font-style="italic" letter-spacing="2"',stSt='fill="var(--edge)" font-weight="600" letter-spacing="3"';
+  const area=[['Coral Sea',[[.72,-.62],[.72,-.35],[.45,-.8]],small?13:16,seaSt],['Tasman Sea',[[.72,.55],[.72,.3],[.45,.8]],small?13:16,seaSt],
+    ['QUEENSLAND',[[-.6,-.42],[-.6,-.2],[-.45,-.62]],small?12:14,stSt],['NEW SOUTH WALES',[[-.55,.66],[-.5,.45],[-.6,.85]],small?12:14,stSt]];
+  for(const [t,spots,fs,st] of area)for(const [fx,fy] of spots){const [x,y]=P(ext*fx,ext*fy),w=t.length*fs*.72+8,b={x:x-w/2,y:y-fs,w,h:fs+6};if(hit(b))continue;boxes.push(b);labs+=lab(x,y,t,fs,st);break}
+  h+=dots+labs;
+  h+=`<text class="lbl" x="${rx+6}" y="${ry-8}" font-size="${small?15:18}" font-weight="700" fill="var(--ring)" paint-order="stroke" stroke="var(--sea)" stroke-width="4">${R} km</text>`;
+  // north arrow + scale bar
+  h+=`<g transform="translate(${W-34} 40)"><path d="M0 -20L8 8L0 3L-8 8Z" fill="var(--ink)"/><text class="lbl" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">N</text></g>`;
+  const sb=[25,50,100,200].find(v=>v*k>=70)||200,sw=sb*k;
+  h+=`<g transform="translate(16 ${H-20})"><rect x="-6" y="-22" width="${sw+40}" height="34" rx="6" fill="var(--bg)" opacity=".8"/><path d="M0 0H${sw}M0 -5V5M${sw} -5V5" stroke="var(--ink)" stroke-width="2"/><text class="lbl" x="${sw+6}" y="5" font-size="13" fill="var(--ink)">${sb} km</text></g>`;
+  svg.innerHTML=h;
+}
+const km=d=>(Math.round(d)===R?d.toFixed(1):Math.round(d))+' km';
+function list(){
+  const inside=towns.filter(t=>t.d<=R&&t.n!=='Brisbane'),out=towns.filter(t=>t.d>R).slice(0,8);
+  const row=(t,o)=>`<tr class="${o?'out':''}"><td><span class="dot"></span>${esc(t.n)}</td><td>${t.dir}</td><td class="n">${km(t.d)}</td></tr>`;
+  document.getElementById('inB').innerHTML=inside.map(t=>row(t,0)).join('')||'<tr><td colspan="3">No towns in the data set this close besides Brisbane.</td></tr>';
+  document.getElementById('outB').innerHTML=out.map(t=>row(t,1)).join('')||'<tr><td colspan="3">None within the map.</td></tr>';
+  document.getElementById('inH').textContent=`Inside the ring (${inside.length})`;
+  rv.textContent=R+' km';
+  document.querySelector('h1').textContent=R+' km around Brisbane';
+  document.getElementById('sub').textContent=`The ring marks every point within ${R} km of the Brisbane CBD, measured in a straight line. The map keeps distances from Brisbane exact, so the ring is a true circle.`;
+  for(const b of pre.children)b.setAttribute('aria-pressed',+b.dataset.v===R);
+}
+function set(v){R=v;rIn.value=v;try{localStorage.setItem('bne-r',v)}catch(e){}list();draw()}
+rIn.addEventListener('input',()=>set(+rIn.value));
+pre.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(+b.dataset.v)});
+svg.addEventListener('pointermove',e=>{const c=e.target.closest('.tw');if(!c){tip.style.opacity=0;return}
+  const t=towns[+c.dataset.i],mr=map.getBoundingClientRect();
+  tip.textContent=`${t.n}: ${km(t.d)} ${t.dir} · ${t.d<=R?'inside':'outside'}`;
+  tip.style.left=Math.min(e.clientX-mr.left+12,mr.width-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY-mr.top-36)+'px';tip.style.opacity=1});
+svg.addEventListener('pointerleave',()=>tip.style.opacity=0);
+const ro=new ResizeObserver(draw);ro.observe(map);
+list();draw();
+document.fonts&&document.fonts.ready.then(draw);
+}
+</script>
+</body></html>
