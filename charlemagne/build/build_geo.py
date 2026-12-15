@@ -9,7 +9,7 @@ Historical regions are hand-traced, approximate outlines built from shared
 border lines, so neighbours meet exactly. Vertices may lie at sea: every region
 is intersected with the land before it is written out.
 References: W. R. Shepherd, Historical Atlas (1923), "Europe at the death of
-Charles the Great"; Putzger, Historischer Weltatlas; R. McKitterick,
+Charles the Great" and "Partition of 843"; Putzger, Historischer Weltatlas; R. McKitterick,
 Charlemagne (2008); Wikimedia Commons maps of the Frankish realm 768-814.
 """
 import json, sys
@@ -184,6 +184,33 @@ for k, g in geoms.items():
     print(f"{k:14s} area {g.area:7.3f}  parts {len(parts)}  small parts: "
           + ", ".join(f"{p.representative_point().x:.1f},{p.representative_point().y:.1f}({p.area:.3f})" for p in parts[1:6]))
 
-doc = {"land": rings(land, 0.003), "lakes": rings(lakes, 0.003), "rivers": rivers, "regions": out_regions}
+# ---------------------------------------------------------------- Treaty of Verdun, 843
+# West | Middle: Scheldt, then west of the Meuse, the Saone and the Rhone.
+VD_WM = [(3.4, 51.6), (3.6, 51.38), (4.3, 51.2), (3.72, 51.05), (3.39, 50.6), (3.25, 50.05), (4.0, 49.75),
+         (4.75, 49.5), (4.9, 49.0), (5.0, 48.5), (5.2, 48.0), (5.3, 47.6), (5.1, 47.0), (4.85, 46.5),
+         (4.6, 46.0), (4.6, 45.5), (4.75, 45.0), (4.7, 44.5), (4.65, 44.0), (4.6, 43.6), (4.4, 43.2)]
+# Middle | East: Frisia to the Weser, the Saxon border, the Rhine (Mainz, Worms and Speyer to the east),
+# the Aar and the Alps, then Friuli and Istria to Italy.
+VD_ME = ([(8.55, 53.7)] + rev(FSX) + rev(SAX_S)[SAX_S[::-1].index((6.45, 52.85)) + 1: SAX_S[::-1].index((6.6, 51.7)) + 1]
+         + [(6.8, 51.2), (6.95, 50.9), (7.25, 50.6), (7.6, 50.35), (7.85, 49.95), (7.8, 49.5), (8.1, 49.0),
+            (7.8, 48.6), (7.6, 47.9), (7.6, 47.56), (8.2, 47.45), (8.4, 47.0), (8.5, 46.5), (9.3, 46.5), (10.4, 46.65)]
+         + BAV_S[1:] + FRIULI_E[1:] + ISTR[1:] + [(14.4, 45.0)])
+VERDUN = {
+    "west": ring(VD_WM, [(4.4, 38.0), (-12.0, 38.0), (-12.0, 58.0), (3.4, 58.0)]),
+    "middle": ring(VD_WM, [(4.4, 38.0), (20.0, 38.0)], rev(VD_ME), [(8.55, 58.0), (3.4, 58.0)]),
+    "east": ring(VD_ME, [(26.0, 44.0), (26.0, 58.0), (8.55, 58.0)]),
+}
+EMPIRE = unary_union([geoms[k] for k in ("charles", "carloman", "bavaria", "lombard", "papal", "saxony",
+                                          "frisia", "spanish_march", "istria", "pannonia")])
+verdun_out = []
+for vid, poly in VERDUN.items():
+    if not poly.is_valid:
+        ok = False
+        print("INVALID verdun", vid, file=sys.stderr)
+    g = poly.buffer(0).intersection(EMPIRE)
+    print(f"verdun {vid:7s} area {g.area:7.3f}")
+    verdun_out.append({"id": vid, "rings": rings(g, 0.0015)})
+
+doc = {"land": rings(land, 0.003), "lakes": rings(lakes, 0.003), "rivers": rivers, "regions": out_regions, "verdun": verdun_out}
 json.dump(doc, open(OUT, "w"), separators=(",", ":"))
 print("wrote", OUT, "ok" if ok else "WITH INVALID POLYGONS")

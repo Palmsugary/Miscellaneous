@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kingdom of Charlemagne</title>
-<meta name="claude:search" content="An interactive historical map of Charlemagne's Frankish realm from 768 to 814. Drag or play a timeline to watch the kingdom he shared with his brother grow into an empire through the conquest of Lombardy, Saxony, Bavaria, the Spanish March and the Avar lands. The map is drawn in vellum and imperial purple like a Carolingian manuscript, with key places, battles and a bar chart of each conquest's dates.">
+<meta name="claude:search" content="An interactive historical map of Charlemagne's Frankish realm from 768 to 814. Drag or play a timeline to watch the kingdom he shared with his brother grow into an empire through the conquest of Lombardy, Saxony, Bavaria, the Spanish March and the Avar lands, and see the three-way split of the Treaty of Verdun in 843. The map is drawn in vellum and imperial purple like a Carolingian manuscript, with key places, battles and a bar chart of each conquest's dates.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -37,9 +37,11 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:70
 .msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#e8dcef}
 .tip{position:absolute;pointer-events:none;max-width:300px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.3);opacity:0;transition:opacity .12s;z-index:2}
 .tip strong{display:block;font-size:16px}.tip em{display:block;font-style:normal;color:var(--gold);font-weight:700;margin:2px 0}
-.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;margin-top:10px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 16px;align-items:center;margin-top:10px}
 .ctl button{width:48px;height:48px;border-radius:50%;border:0;background:var(--gold2);color:#2a1a08;font-size:18px;cursor:pointer}
 .ctl button:focus-visible,input[type=range]:focus-visible,.row:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ctl .vd{width:auto;border-radius:24px;padding:0 16px;background:none;color:var(--gold2);border:2px solid var(--gold2);font:700 18px Cinzel,Georgia,serif}
+.ctl .vd[aria-pressed=true]{background:var(--gold2);color:#2a1a08}
 input[type=range]{width:100%;accent-color:var(--gold2);height:44px;margin:0}
 .ticks{grid-column:2;position:relative;height:18px;font-size:13px;color:#cbb8d8;margin-top:-10px}
 .ticks span,.axis div span{position:absolute;transform:translateX(-50%)}.ticks span:first-child,.axis div span:first-child{transform:none}.ticks span:last-child,.axis div span:last-child{transform:translateX(-100%)}
@@ -61,6 +63,13 @@ input[type=range]{width:100%;accent-color:var(--gold2);height:44px;margin:0}
 .axis div{position:relative;height:18px}
 @media(max-width:620px){.row,.axis{grid-template-columns:minmax(0,1fr)}.axis>span{display:none}
 .map{height:auto;aspect-ratio:1/1.08;min-height:0}.yr{position:static;max-width:none;background:none;padding:4px 4px 10px}.yr b{font-size:44px}}
+.vbars{display:grid;gap:12px;margin:18px 0}
+.vb{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 16px;align-items:center}
+.vb small{display:block;color:var(--mute);font-size:14px}
+.vb .trk{height:26px}.vb .trk i{left:0}.vb .trk span{position:absolute;left:8px;top:0;line-height:26px;font-size:14px;font-weight:700;color:#fff}
+@media(max-width:620px){.vb{grid-template-columns:minmax(0,1fr)}}
+.show{min-height:44px;padding:0 20px;border-radius:24px;border:2px solid var(--gold);background:none;color:var(--gold);font:700 16px "Alegreya Sans",sans-serif;cursor:pointer}
+.show:focus-visible,.ctl .vd:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 40px;margin-top:8px}
 .cols p{margin:0 0 10px;max-width:68ch}
 a{color:var(--gold)}
@@ -68,7 +77,7 @@ a{color:var(--gold)}
 </style></head><body>
 <header class="band"><div class="in">
 <h1>Kingdom of Charlemagne</h1>
-<p class="sub">In 768 Charles inherited half of the Frankish kingdom. By his death in 814 he ruled from the Ebro to the Elbe and from the North Sea to Rome. Move the timeline to watch each conquest arrive.</p>
+<p class="sub">In 768 Charles inherited half of the Frankish kingdom. By his death in 814 he ruled from the Ebro to the Elbe and from the North Sea to Rome. Move the timeline to watch each conquest arrive, then see how his grandsons divided it in 843.</p>
 </div></header>
 
 <section class="mapband"><div class="in" style="padding-inline:max(2vw,10px)">
@@ -82,10 +91,11 @@ a{color:var(--gold)}
 <div class="ctl">
  <button id="play" aria-label="Play the timeline">▶</button>
  <input type="range" id="yr" min="768" max="814" step="1" value="768" aria-label="Year">
+ <button id="v843" class="vd" aria-pressed="false" aria-label="Show the Treaty of Verdun division of 843">843</button>
  <div class="ticks"></div>
 </div>
 <div class="key" id="key"></div>
-<div class="figs"><div><b id="f1">–</b>ruled directly, approximately</div><div><b id="f2">–</b>with tributaries and protected lands</div></div>
+<div class="figs" id="figs"></div>
 </div></section>
 
 <section class="band"><div class="in">
@@ -96,9 +106,16 @@ a{color:var(--gold)}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="in">
+<h2>In 843 his grandsons split the empire three ways</h2>
+<p class="sub">Charlemagne's son Louis the Pious held the empire together until 840. His three sons then fought a civil war, and in August 843 they divided the empire at Verdun into three kingdoms of roughly equal size.</p>
+<div class="vbars" id="vbars"></div>
+<button class="show" id="vshow">Show 843 on the map</button>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
 <h2>The borders are drawn by hand and are approximate</h2>
 <div class="cols">
-<p>Early medieval frontiers were zones, not lines, and the sources rarely say where one lordship ended. Borders here were traced from standard historical atlases (W. R. Shepherd's <i>Historical Atlas</i>, the Putzger <i>Historischer Weltatlas</i>) and checked against Rosamond McKitterick's <i>Charlemagne</i> (2008), the <i>Royal Frankish Annals</i> and Einhard's <i>Life of Charles</i>. Treat them as good to a few tens of kilometres.</p>
+<p>Early medieval frontiers were zones, not lines, and the sources rarely say where one lordship ended. Borders here were traced from standard historical atlases (W. R. Shepherd's <i>Historical Atlas</i>, the Putzger <i>Historischer Weltatlas</i>) and checked against Rosamond McKitterick's <i>Charlemagne</i> (2008), the <i>Royal Frankish Annals</i> and Einhard's <i>Life of Charles</i>. Treat them as good to a few tens of kilometres. The lines of 843 follow the same atlases: the Scheldt, Meuse, Saône and Rhône in the west; Frisia, the Rhine and the Alps in the east.</p>
 <p>Dates mark when a land was first taken or first paid tribute, though many rebelled later: the Bretons and Saxons more than once. The division between Charles and Carloman in 768 follows the usual reconstruction, which is itself uncertain. Areas are worked out from the drawn shapes, so they are approximate too.</p>
 <p>Coastlines, rivers and lakes are from Natural Earth (public domain) and show today's geography. The Frisian and Flemish coasts, the Rhine delta and the Po delta looked quite different in the 8th century.</p>
 </div>
@@ -128,7 +145,9 @@ const REG=[
  {id:'slavs',name:'Slavic tributaries',full:'Slavic tributaries beyond the Elbe',f:'north',seg:[['dep',806]],note:'The Wilzi (789), Sorbs and Bohemians (805–806) were forced to pay tribute; the Obotrites were allies. None was ruled directly.'}
 ];
 const byId=Object.fromEntries(REG.map(r=>[r.id,r]));
-const EV=[[768,'Pepin the Short dies. His sons Charles and Carloman are crowned kings of the Franks on 9 October.'],[769,'Charles crushes a revolt in Aquitaine; Duke Lupus of Gascony hands over the rebel Hunald.'],[771,'Carloman dies on 4 December. Charles takes his share and rules the whole kingdom.'],[772,'First Saxon campaign: Eresburg is taken and the Irminsul, the Saxons’ sacred pillar, destroyed.'],[773,'At Pope Hadrian’s call Charles crosses the Alps and besieges Pavia.'],[774,'Pavia falls in June. Charles becomes King of the Lombards and confirms his father’s gift of land to the pope.'],[777,'Assembly at Paderborn, in the heart of Saxony; many Saxons are baptised.'],[778,'The expedition to Zaragoza fails. On 15 August Basques destroy the rearguard at Roncesvalles, where Roland dies.'],[782,'Saxons under Widukind defeat a Frankish army at the Süntel; at Verden about 4,500 Saxons are executed.'],[785,'Widukind is baptised. Girona opens its gates; the Frisians up to the Weser submit.'],[786,'A Frankish army forces the Bretons to pay tribute.'],[787,'Prince Arechis II of Benevento submits.'],[788,'Duke Tassilo III is deposed at Ingelheim and Bavaria annexed. Istria is taken from Byzantium.'],[789,'A campaign across the Elbe forces the Wilzi to submit.'],[791,'War on the Avars: Charles marches down the Danube.'],[792,'The Saxons revolt again; the plot of Pepin the Hunchback is uncovered.'],[794,'Council of Frankfurt. Queen Fastrada dies.'],[795,'Duke Eric of Friuli raids the Avar Ring.'],[796,'Pepin of Italy takes the Ring; fifteen wagons of Avar treasure reach Aachen.'],[799,'Pope Leo III, attacked in Rome, flees to Charles at Paderborn. The Bretons submit again.'],[800,'Christmas Day: Leo III crowns Charles emperor in St Peter’s, Rome.'],[801,'Louis the Pious takes Barcelona after a siege of many months.'],[804,'The last Saxons are deported from Nordalbingia. The Saxon wars are over.'],[805,'The palace chapel at Aachen is consecrated; Frankish armies enter Bohemia.'],[806,'The Divisio regnorum plans to split the empire among his three sons. Sorbs and Bohemians pay tribute.'],[808,'The Danish king Godfred attacks the Obotrites and strengthens the Danevirke.'],[810,'Pepin of Italy dies after a failed attack on Venice; a Danish fleet raids Frisia.'],[811,'Charles the Younger dies. Louis is the only legitimate son left.'],[812,'Byzantium recognises Charles as emperor; Venice and the Dalmatian towns stay Byzantine.'],[813,'Charles crowns Louis co-emperor at Aachen.'],[814,'Charles dies at Aachen on 28 January and is buried in the palace chapel.']];
+const EV=[[768,'Pepin the Short dies. His sons Charles and Carloman are crowned kings of the Franks on 9 October.'],[769,'Charles crushes a revolt in Aquitaine; Duke Lupus of Gascony hands over the rebel Hunald.'],[771,'Carloman dies on 4 December. Charles takes his share and rules the whole kingdom.'],[772,'First Saxon campaign: Eresburg is taken and the Irminsul, the Saxons’ sacred pillar, destroyed.'],[773,'At Pope Hadrian’s call Charles crosses the Alps and besieges Pavia.'],[774,'Pavia falls in June. Charles becomes King of the Lombards and confirms his father’s gift of land to the pope.'],[777,'Assembly at Paderborn, in the heart of Saxony; many Saxons are baptised.'],[778,'The expedition to Zaragoza fails. On 15 August Basques destroy the rearguard at Roncesvalles, where Roland dies.'],[782,'Saxons under Widukind defeat a Frankish army at the Süntel; at Verden about 4,500 Saxons are executed.'],[785,'Widukind is baptised. Girona opens its gates; the Frisians up to the Weser submit.'],[786,'A Frankish army forces the Bretons to pay tribute.'],[787,'Prince Arechis II of Benevento submits.'],[788,'Duke Tassilo III is deposed at Ingelheim and Bavaria annexed. Istria is taken from Byzantium.'],[789,'A campaign across the Elbe forces the Wilzi to submit.'],[791,'War on the Avars: Charles marches down the Danube.'],[792,'The Saxons revolt again; the plot of Pepin the Hunchback is uncovered.'],[794,'Council of Frankfurt. Queen Fastrada dies.'],[795,'Duke Eric of Friuli raids the Avar Ring.'],[796,'Pepin of Italy takes the Ring; fifteen wagons of Avar treasure reach Aachen.'],[799,'Pope Leo III, attacked in Rome, flees to Charles at Paderborn. The Bretons submit again.'],[800,'Christmas Day: Leo III crowns Charles emperor in St Peter’s, Rome.'],[801,'Louis the Pious takes Barcelona after a siege of many months.'],[804,'The last Saxons are deported from Nordalbingia. The Saxon wars are over.'],[805,'The palace chapel at Aachen is consecrated; Frankish armies enter Bohemia.'],[806,'The Divisio regnorum plans to split the empire among his three sons. Sorbs and Bohemians pay tribute.'],[808,'The Danish king Godfred attacks the Obotrites and strengthens the Danevirke.'],[810,'Pepin of Italy dies after a failed attack on Venice; a Danish fleet raids Frisia.'],[811,'Charles the Younger dies. Louis is the only legitimate son left.'],[812,'Byzantium recognises Charles as emperor; Venice and the Dalmatian towns stay Byzantine.'],[813,'Charles crowns Louis co-emperor at Aachen.'],[814,'Charles dies at Aachen on 28 January and is buried in the palace chapel.'],[843,'Treaty of Verdun, August 843: after three years of civil war, Charles’s grandsons divide the empire into three kingdoms.']];
+const VD=[{id:'west',name:'West Francia',who:'Charles the Bald',c:C.core,at:[0.6,46.4],note:'Neustria, Aquitaine, Gascony, Septimania and the Spanish March: the core of later France.'},{id:'middle',name:'Middle Francia',who:'Lothair I, emperor',c:C.italy,at:[11.1,43.65],note:'Frisia, the Low Countries, the Rhineland with Aachen, Alsace, Burgundy, Provence and Italy: both imperial cities, Aachen and Rome. It was split again among his sons in 855.'},{id:'east',name:'East Francia',who:'Louis the German',c:C.east,at:[13.2,48.25],note:'Saxony, Thuringia, Franconia, Alemannia, Bavaria and the eastern marches, with Mainz, Worms and Speyer west of the Rhine: the core of later Germany.'}];
+const vdById=Object.fromEntries(VD.map(v=>[v.id,v]));
 // [lon,lat,name,type,from,key,note]  type: t town, p palace, b battle
 const PL=[[6.08,50.78,'Aachen','p',768,2,'Palace and favourite residence from the 790s. The chapel was consecrated in 805; Charles died and was buried here in 814.'],
 [12.48,41.9,'Rome','t',768,2,'Pope Leo III crowned Charles emperor in St Peter’s on Christmas Day 800.'],
@@ -183,6 +202,8 @@ function prep(g){
  const pr=rs=>rs.map(poly=>poly.map(ring=>ring.map(c=>prj(c[0],c[1]))));
  P={land:pr(g.land),lakes:pr(g.lakes),rivers:g.rivers.map(r=>({r:r.r,c:r.c.map(c=>prj(c[0],c[1]))})),reg:{}};
  for(const r of g.regions){P.reg[r.id]=pr(r.rings);if(byId[r.id])byId[r.id].km=area(P.reg[r.id])}
+ P.vd={};for(const v of g.verdun||[]){P.vd[v.id]=pr(v.rings);if(vdById[v.id])vdById[v.id].km=area(P.vd[v.id])}
+ vbars();
 }
 let T=null;
 function draw(){
@@ -200,6 +221,8 @@ function draw(){
  h+='<g id="regs">'+REG.map(r=>`<path data-id="${r.id}" d="${path(P.reg[r.id]||[])}" stroke-width=".9" stroke-linejoin="round"/>`).join('')+'</g>';
  h+=`<g fill="none" stroke="var(--river)" stroke-linecap="round" stroke-linejoin="round">${P.rivers.map(r=>`<path d="M${r.c.map(pt).join('L')}" stroke-width="${r.r<=5?1.4:r.r<=7?1:.7}"/>`).join('')}</g>`;
  h+=`<path d="${path(P.lakes)}" fill="#a9c1cf" stroke="var(--river)" stroke-width=".5"/>`;
+ h+='<g id="vd" stroke-width="1.2" stroke-linejoin="round">'+VD.map(v=>`<path data-v="${v.id}" d="${path(P.vd[v.id]||[])}" fill="${v.c}" fill-opacity=".6" stroke="${v.c}"/>`).join('')+'</g>';
+ h+='<g id="vlb" font-family="Cinzel,Georgia,serif" text-anchor="middle" paint-order="stroke" stroke="#efe4cb" stroke-width="3.5" stroke-linejoin="round" fill="#2a1d30" pointer-events="none">'+VD.map(v=>{const[x,y]=T(...v.at);return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${small?13:17}" font-weight="700">${v.name}<tspan x="${x.toFixed(1)}" dy="1.25em" font-size="${small?11:13}" font-weight="600" font-family="Alegreya Sans,sans-serif">${v.who}</tspan></text>`}).join('')+'</g>';
  h+='<g id="lbls" font-family="Cinzel,Georgia,serif" text-anchor="middle" paint-order="stroke" stroke="#efe4cb" stroke-width="3" stroke-linejoin="round">'+LB.map(([lo,la,n,id])=>{const[x,y]=T(lo,la),out=!id;return`<text data-r="${id||''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${out?(small?10:12):(small?10.5:13)}" font-weight="${out?600:700}" fill="${out?'#6f6252':'#2a1d30'}" ${out?'font-style="italic" letter-spacing=".02em"':''}>${n}</text>`}).join('')+'</g>';
  h+='<g id="pls" font-family="Alegreya Sans,sans-serif" paint-order="stroke" stroke-linejoin="round">'+PL.map((p,i)=>{const[x,y]=T(p[0],p[1]);if(x<0||y<0||x>W||y>H)return'';const lab=p[5]===2||(p[5]===1&&W>=900);const m=p[3]==='b'?`<path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" stroke="#7d1d14" stroke-width="2.2"/>`:p[3]==='p'?`<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" fill="${C.core}" stroke="#fff8e6" stroke-width="1.5" transform="rotate(45 ${x} ${y})"/>`:`<circle cx="${x}" cy="${y}" r="3.6" fill="#2a1d30" stroke="#fff8e6" stroke-width="1.4"/>`;return`<g data-p="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/>${m}${lab?`<text x="${x+8}" y="${y+4.5}" font-size="${small?12.5:14}" font-weight="500" fill="#2a1d30" stroke="#efe4cb" stroke-width="3">${p[2]}</text>`:''}</g>`}).join('')+'</g>';
  svg.innerHTML=h;
@@ -207,25 +230,35 @@ function draw(){
 }
 function paint(){
  if(!P)return;
+ const v=year===843,show=(sel,on)=>{const g=svg.querySelector(sel);if(g)g.style.display=on?'':'none'};
+ show('#regs',!v);show('#vd',v);show('#vlb',v);$('key').style.visibility=v?'hidden':'';
  let ruled=0,all=0;
  for(const el of svg.querySelectorAll('#regs path')){const r=byId[el.dataset.id],s=status(r,year);el.setAttribute('fill',fillOf(r,s));el.setAttribute('fill-opacity',s==='rule'||s==='brother'?.6:1);el.setAttribute('stroke',s==='none'?'none':C[r.f]);el.setAttribute('stroke-opacity',.9)}
  for(const r of REG){const s=status(r,year);if(s==='rule'||s==='brother')ruled+=r.km||0;if(s!=='none')all+=r.km||0}
- for(const t of svg.querySelectorAll('#lbls text[data-r]')){const id=t.dataset.r;if(id)t.style.opacity=status(byId[id],year)==='none'?.35:1}
+ for(const t of svg.querySelectorAll('#lbls text[data-r]')){const id=t.dataset.r;if(id)t.style.display=v?'none':'';if(id)t.style.opacity=status(byId[id],year)==='none'?.35:1}
  for(const g of svg.querySelectorAll('#pls g')){g.style.opacity=year>=PL[g.dataset.p][4]?1:.35}
- const fmt=v=>(v>=1e6?(v/1e6).toFixed(2)+' million':(Math.round(v/1e4)*1e4).toLocaleString('en'))+' km²';
- $('f1').textContent=fmt(ruled);$('f2').textContent=fmt(all);
+ $('figs').innerHTML=v?VD.map(k=>`<div><b>${fmt(k.km||0)}</b>${k.name}</div>`).join(''):`<div><b>${fmt(ruled)}</b>ruled directly, approximately</div><div><b>${fmt(all)}</b>with tributaries and protected lands</div>`;
+}
+const fmt=v=>(v>=1e6?(v/1e6).toFixed(2)+' million':(Math.round(v/1e4)*1e4).toLocaleString('en'))+' km\u00b2';
+function vbars(){
+ const m=Math.max(...VD.map(v=>v.km||0));
+ $('vbars').innerHTML=VD.map(v=>`<div class="vb"><span><b>${v.name}</b><small>${v.who}</small></span><span class="trk"><i style="width:${(v.km||0)/m*100}%;background:${v.c}"></i><span>${fmt(v.km||0)}</span></span></div>`).join('');
 }
 function setYear(y){
- year=Math.max(768,Math.min(814,y));$('yr').value=year;$('yb').textContent=year;
+ year=y===843?843:Math.max(768,Math.min(814,y));$('yr').value=Math.min(year,814);$('yb').textContent=year;
+ $('v843').setAttribute('aria-pressed',year===843);
  const ev=[...EV].reverse().find(e=>e[0]<=year);
  $('yn').innerHTML=ev[0]===year?ev[1]:`<i>Last change, ${ev[0]}:</i> ${ev[1]}`;
- for(const n of document.querySelectorAll('.now'))n.style.left=pct(year)+'%';
+ for(const n of document.querySelectorAll('.now')){n.style.display=year===843?'none':'';n.style.left=pct(Math.min(year,814))+'%'}
  paint();
 }
+const next=y=>y>=814?843:y+1,prev=y=>y===843?814:y-1;
 $('yr').addEventListener('input',e=>{stop();setYear(+e.target.value)});
-function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Play the timeline')}}
-$('play').addEventListener('click',()=>{if(timer)return stop();if(year>=814)setYear(768);$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause the timeline');timer=setInterval(()=>{if(year>=814)return stop();setYear(year+1)},650)});
-document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,button'))return;if(e.key==='ArrowRight')setYear(year+1);if(e.key==='ArrowLeft')setYear(year-1)});
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='\u25b6';$('play').setAttribute('aria-label','Play the timeline')}}
+$('play').addEventListener('click',()=>{if(timer)return stop();if(year>=814)setYear(768);$('play').textContent='\u275a\u275a';$('play').setAttribute('aria-label','Pause the timeline');timer=setInterval(()=>{if(year===843)return stop();setYear(next(year))},650)});
+$('v843').addEventListener('click',()=>{stop();setYear(year===843?814:843)});
+$('vshow').addEventListener('click',()=>{stop();setYear(843);$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,button'))return;if(e.key==='ArrowRight')setYear(next(year));if(e.key==='ArrowLeft')setYear(prev(year))});
 
 // tooltips
 const box=$('map');
@@ -233,6 +266,8 @@ function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;const b=box.getB
 function hover(e){
  const p=e.target.closest&&e.target.closest('[data-p]');
  if(p){const d=PL[p.dataset.p];return showTip(e,`<strong>${d[2]}</strong>${d[6]}`)}
+ const v=e.target.closest&&e.target.closest('[data-v]');
+ if(v&&year===843){const k=vdById[v.dataset.v];return showTip(e,`<strong>${k.name}</strong><em>843: ${k.who}</em>${k.note}`)}
  const r=e.target.closest&&e.target.closest('[data-id]');
  if(r){const m=byId[r.dataset.id],s=status(m,year);if(s!=='none')return showTip(e,`<strong>${m.full}</strong><em>${year}: ${ST[s]}</em>${m.note}`)}
  tip.style.opacity=0;
